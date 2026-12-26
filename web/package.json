@@ -1,0 +1,16 @@
+{
+  "name": "wardeya-web",
+  "private": true,
+  "version": "3.4.0",
+  "description": "ورديتي — واجهة التطبيق",
+  "scripts": {
+    "build": "node build-page.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.23.0"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

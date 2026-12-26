@@ -1,0 +1,57 @@
+name: ios
+
+# Builds an unsigned .ipa on a macOS runner. Unsigned means it can be sideloaded with
+# Sideloadly on a normal Apple ID; no developer account is needed for that.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-build]
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Page
+        run: |
+          cd web
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Page into the app bundle
+        run: |
+          mkdir -p ios/Wardeya/web
+          cp web/dist/index.html ios/Wardeya/web/index.html
+      - name: Xcode project
+        run: |
+          brew install xcodegen >/dev/null
+          cd ios && xcodegen generate
+      - name: Build without signing
+        run: |
+          cd ios
+          xcodebuild -project Wardeya.xcodeproj -scheme Wardeya \
+            -sdk iphoneos -configuration Release -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tail -40
+      - name: Package the ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/Wardeya.app out/Payload/
+          cd out && zip -qry wardeya-ios.ipa Payload && ls -lh wardeya-ios.ipa
+      - name: Publish the ipa to main
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/rel
+          git clone --depth 1 "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" /tmp/rel
+          cp out/wardeya-ios.ipa /tmp/rel/
+          cd /tmp/rel
+          git config user.name "wardeya-ci"
+          git config user.email "wardeya-ci@users.noreply.github.com"
+          git add wardeya-ios.ipa
+          git commit -m "ios build" || echo "nothing new"
+          git push origin HEAD:main

@@ -1,0 +1,29 @@
+name: Wardeya
+options:
+  bundleIdPrefix: com.panl
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  Wardeya:
+    type: application
+    platform: iOS
+    sources:
+      - path: Wardeya
+      - path: Wardeya/web
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.panl.wardeya
+        INFOPLIST_FILE: Wardeya/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        MARKETING_VERSION: "3.6"
+        CURRENT_PROJECT_VERSION: "24"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
