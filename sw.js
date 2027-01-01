@@ -1,6 +1,6 @@
 // ورديتي — offline shell. Network first for the page so a new build shows up,
 // cache first for the icons. Everything the app needs is inside index.html.
-const CACHE = 'wardeya-v1';
+const CACHE = 'wardeya-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
