@@ -577,10 +577,69 @@ react-dom/cjs/react-dom-client.production.js:
 */
 </script>
 <script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
-  });
-}
+/* التحديث التلقائي: بيدوّر على نسخة جديدة لوحده، وبيطبّقها من غير ريفريش بإيد.
+   مابيعملش ريفريش وهو بيكتب أو فيه ورقة مفتوحة — بيستنى لحد ما يقفلها.
+   من غير نت بيفضل شغال من الكاش، وبيسأل تاني أول ما النت يرجع. */
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var pending = false;
+  var booted = Date.now();
+
+  function busy() {
+    try {
+      var a = document.activeElement;
+      if (a) {
+        var tag = (a.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || a.isContentEditable) return true;
+      }
+      if (document.querySelector('dialog[open]')) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  var retry = null;
+
+  function apply() {
+    if (!hadController) { hadController = true; return; }
+    if (Date.now() - booted < 3000 || busy()) { pending = true; scheduleRetry(); return; }
+    location.reload();
+  }
+
+  /* لو الريفريش اتأجل (لسه فاتح، أو بيكتب)، بنعيد المحاولة كل شوية لحد ما يبقى آمن. */
+  function scheduleRetry() {
+    if (retry) return;
+    retry = window.setInterval(function () {
+      if (!pending) { window.clearInterval(retry); retry = null; return; }
+      if (Date.now() - booted < 3000 || busy()) return;
+      window.clearInterval(retry); retry = null;
+      location.reload();
+    }, 2000);
+  }
+
+  navigator.serviceWorker.addEventListener('controllerchange', apply);
+
+  navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
+    function check() {
+      if (navigator.onLine === false) return;
+      try { reg.update(); } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible') return;
+      if (pending) { apply(); return; }
+      check();
+    });
+    document.addEventListener('focusout', function () {
+      if (!pending) return;
+      window.setTimeout(function () { if (pending) apply(); }, 1500);
+    });
+    window.addEventListener('focus', check);
+    window.addEventListener('online', check);
+    window.addEventListener('pageshow', check);
+    window.setInterval(check, 15 * 60 * 1000);
+    navigator.serviceWorker.ready.then(function () { window.setTimeout(check, 1500); });
+    window.setTimeout(check, 5000);
+  }).catch(function () {});
+})();
 </script>
 </body></html>
